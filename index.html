@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebWM10</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#111;color:white;
+ font-family:"Segoe UI",Arial,sans-serif;
+ display:flex;justify-content:center;align-items:center;
+ min-height:100vh;
+}
+.phone{
+ width:min(100vw,400px);
+ height:min(100vh,850px);
+ min-height:550px;
+ background:#080808;
+ position:relative;overflow:hidden;
+ border:5px solid #333;
+}
+.status{
+ height:27px;padding:4px 12px;
+ font-size:13px;display:flex;
+ justify-content:space-between;
+ background:#050505;
+}
+.screen{
+ height:calc(100% - 27px);
+ position:relative;overflow:auto;
+ background:#050505;
+}
+header{
+ padding:15px 20px;
+ display:flex;justify-content:space-between;
+ align-items:center;
+}
+header h1{font-size:27px;font-weight:300;margin:0}
+button{
+ border:0;background:transparent;color:white;
+ cursor:pointer;font:inherit;
+}
+.tiles{
+ padding:10px 12px;
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:7px;
+}
+.tile{
+ min-height:105px;background:#0876c9;
+ display:flex;flex-direction:column;
+ justify-content:space-between;padding:10px;
+ cursor:pointer;transition:.15s;
+}
+.tile:active{opacity:.65}
+.tile.wide{grid-column:span 2}
+.tile span{font-size:27px}
+.tile small{font-size:12px}
+.tile.green{background:#008b65}
+.tile.purple{background:#713caa}
+.tile.orange{background:#bd6500}
+.tile.red{background:#b92c37}
+.tile.gray{background:#444}
+.section{
+ padding:15px 18px;font-size:13px;
+ color:#aaa;
+}
+.page{
+ display:none;padding:15px 20px;
+}
+.page.active{display:block}
+.back{
+ font-size:27px;margin-bottom:15px;
+}
+.appitem{
+ padding:14px 5px;
+ border-bottom:1px solid #333;
+ display:flex;justify-content:space-between;
+}
+input[type=file]{
+ display:block;width:100%;margin:15px 0;
+ color:white;
+}
+.action{
+ background:#0876c9;padding:12px 18px;
+ margin:7px 0;display:inline-block;
+}
+input,textarea{
+ background:#222;color:white;
+ border:1px solid #555;padding:10px;
+ width:100%;
+}
+#notifications{
+ display:none;position:absolute;inset:27px 0 0;
+ background:#181818;z-index:10;padding:20px;
+}
+#notifications button{padding:10px;background:#333}
+#toast{
+ position:absolute;bottom:15px;left:10px;right:10px;
+ background:#333;padding:12px;display:none;
+ z-index:20;
+}
+footer{
+ position:absolute;bottom:0;left:0;right:0;
+ height:30px;background:#050505;
+ display:flex;justify-content:center;align-items:center;
+}
+footer button{font-size:20px}
+</style>
+</head>
+<body>
+<div class="phone">
+ <div class="status">
+  <span id="clock">12:00</span>
+  <span>● Wi-Fi　▮▮　100%</span>
+ </div>
+ <div class="screen" id="screen">
+
+  <div id="home">
+   <header>
+    <h1>Пуск</h1>
+    <button onclick="showPage('settings')">⚙</button>
+   </header>
+   <div class="section" id="date"></div>
+   <div class="tiles">
+    <div class="tile wide" onclick="showPage('apps')">
+     <span>▦</span><small>Приложения</small>
+    </div>
+    <div class="tile green" onclick="showPage('files')">
+     <span>📁</span><small>Файлы</small>
+    </div>
+    <div class="tile purple" onclick="showPage('store')">
+     <span>▣</span><small>Магазин</small>
+    </div>
+    <div class="tile orange" onclick="showPage('browser')">
+     <span>🌐</span><small>Браузер</small>
+    </div>
+    <div class="tile red" onclick="showPage('settings')">
+     <span>⚙</span><small>Параметры</small>
+    </div>
+    <div class="tile gray" onclick="showPage('about')">
+     <span>ⓘ</span><small>О системе</small>
+    </div>
+   </div>
+   <div class="section">Недавно установленные</div>
+   <div id="installed"></div>
+  </div>
+
+  <div class="page" id="apps">
+   <button class="back" onclick="home()">←</button>
+   <h2>Приложения</h2>
+   <div id="appList"></div>
+  </div>
+
+  <div class="page" id="files">
+   <button class="back" onclick="home()">←</button>
+   <h2>Файлы пакетов</h2>
+   <p>Загрузи пакет APPX или APPXBUNDLE.</p>
+   <input type="file" id="packageInput"
+    accept=".appx,.appxbundle,.msix,.msixbundle">
+   <button class="action" onclick="uploadPackage()">Загрузить</button>
+   <div id="packageInfo"></div>
+  </div>
+
+  <div class="page" id="store">
+   <button class="back" onclick="home()">←</button>
+   <h2>WebWM Store</h2>
+   <p>Виртуальный магазин приложений.</p>
+   <div class="appitem">Калькулятор <button onclick="installBuiltin('Калькулятор')">Добавить</button></div>
+   <div class="appitem">Заметки <button onclick="installBuiltin('Заметки')">Добавить</button></div>
+   <div class="appitem">Часы <button onclick="installBuiltin('Часы')">Добавить</button></div>
+   <div class="appitem">Проводник <button onclick="installBuiltin('Проводник')">Добавить</button></div>
+  </div>
+
+  <div class="page" id="settings">
+   <button class="back" onclick="home()">←</button>
+   <h2>Параметры</h2>
+   <div class="appitem">Тема
+    <button onclick="toggleTheme()">Изменить</button>
+   </div>
+   <div class="appitem">Сброс
+    <button onclick="resetSystem()">Сбросить</button>
+   </div>
+   <div class="appitem">Хранилище
+    <span id="storage">Браузер</span>
+   </div>
+  </div>
+
+  <div class="page" id="browser">
+   <button class="back" onclick="home()">←</button>
+   <h2>Браузер</h2>
+   <input id="url" placeholder="https://example.com">
+   <button class="action" onclick="openWebsite()">Открыть</button>
+   <iframe id="webview"
+    style="width:100%;height:420px;border:0;background:white">
+   </iframe>
+  </div>
+
+  <div class="page" id="about">
+   <button class="back" onclick="home()">←</button>
+   <h2>О системе</h2>
+   <p>WebWM10</p>
+   <p>Версия 1.0</p>
+   <p>Web-based Windows Mobile Simulator</p>
+   <p>Среда эмулирует интерфейс Windows 10 Mobile.</p>
+  </div>
+
+  <div class="page" id="calculator">
+   <button class="back" onclick="home()">←</button>
+   <h2>Калькулятор</h2>
+   <input id="calcInput" placeholder="Например: 12*5+3">
+   <button class="action" onclick="calculate()">Вычислить</button>
+   <p id="calcResult"></p>
+  </div>
+
+  <div class="page" id="notes">
+   <button class="back" onclick="home()">←</button>
+   <h2>Заметки</h2>
+   <textarea id="noteText" rows="12"
+    placeholder="Твоя заметка..."></textarea>
+   <button class="action" onclick="saveNote()">Сохранить</button>
+  </div>
+
+  <div class="page" id="clockapp">
+   <button class="back" onclick="home()">←</button>
+   <h2>Часы</h2>
+   <h1 id="bigClock"></h1>
+   <p id="bigDate"></p>
+  </div>
+
+  <div id="notifications">
+   <h2>Центр уведомлений</h2>
+   <button onclick="home()">Закрыть</button>
+   <p>Система WebWM10 работает.</p>
+   <p>Уведомления будут отображаться здесь.</p>
+  </div>
+
+  <div id="toast"></div>
+  <footer>
+   <button onclick="home()">○</button>
+   <button onclick="showNotifications()">▤</button>
+  </footer>
+ </div>
+</div>
+
+<script>
+const builtins = {
+ "Калькулятор":"calculator",
+ "Заметки":"notes",
+ "Часы":"clockapp",
+ "Проводник":"files"
+};
+
+let installed = JSON.parse(
+ localStorage.getItem("wmInstalled") ||
+ '["Калькулятор","Заметки","Часы","Проводник"]'
+);
+
+let packages = [];
+
+function save(){
+ localStorage.setItem("wmInstalled",JSON.stringify(installed));
+}
+
+function home(){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById("home").style.display="block";
+ document.getElementById("notifications").style.display="none";
+ render();
+}
+
+function showPage(id){
+ document.getElementById("home").style.display="none";
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById("notifications").style.display="none";
+ const page=document.getElementById(id);
+ if(page) page.classList.add("active");
+}
+
+function showNotifications(){
+ document.getElementById("notifications").style.display="block";
+}
+
+function render(){
+ const list=document.getElementById("installed");
+ const appList=document.getElementById("appList");
+ list.innerHTML="";
+ appList.innerHTML="";
+
+ installed.forEach(name=>{
+  const item=document.createElement("div");
+  item.className="appitem";
+  const label=document.createElement("span");
+  label.textContent=name;
+  const btn=document.createElement("button");
+  btn.textContent="Открыть";
+  btn.onclick=()=>launch(name);
+  item.append(label,btn);
+  list.appendChild(item);
+
+  const copy=item.cloneNode(false);
+  const label2=document.createElement("span");
+  label2.textContent=name;
+  const btn2=document.createElement("button");
+  btn2.textContent="Открыть";
+  btn2.onclick=()=>launch(name);
+  copy.append(label2,btn2);
+  appList.appendChild(copy);
+ });
+}
+
+function launch(name){
+ const id=builtins[name];
+ if(id){
+  showPage(id);
+  if(name==="Заметки"){
+   document.getElementById("noteText").value=
+    localStorage.getItem("wmNote")||"";
+  }
+ }else{
+  notify("Для этого пакета нет совместимого исполняемого приложения");
+ }
+}
+
+function installBuiltin(name){
+ if(!installed.includes(name)){
+  installed.push(name);
+  save();
+  render();
+  notify(name+" добавлено");
+ }else notify("Уже установлено");
+}
+
+function uploadPackage(){
+ const file=document.getElementById("packageInput").files[0];
+ if(!file){notify("Выбери файл");return;}
+
+ const valid=/\.(appx|appxbundle|msix|msixbundle)$/i.test(file.name);
+ if(!valid){notify("Неподдерживаемый формат");return;}
+
+ packages.push({name:file.name,size:file.size});
+ const info=document.getElementById("packageInfo");
+ const row=document.createElement("div");
+ row.className="appitem";
+
+ const name=document.createElement("span");
+ name.textContent=file.name;
+
+ const size=document.createElement("small");
+ size.textContent=(file.size/1024/1024).toFixed(2)+" MB";
+
+ row.append(name,size);
+ info.appendChild(row);
+ notify("Пакет загружен для анализа");
+}
+
+function calculate(){
+ const value=document.getElementById("calcInput").value.trim();
+ if(!/^[0-9+\-*/().%\s]+$/.test(value)){
+  notify("Недопустимое выражение");return;
+ }
+ try{
+  const result=Function('"use strict";return ('+value+')')();
+  document.getElementById("calcResult").textContent=
+   Number.isFinite(result)?result:"Ошибка";
+ }catch{
+  document.getElementById("calcResult").textContent="Ошибка";
+ }
+}
+
+function saveNote(){
+ localStorage.setItem("wmNote",
+ document.getElementById("noteText").value);
+ notify("Заметка сохранена");
+}
+
+function openWebsite(){
+ let url=document.getElementById("url").value.trim();
+ if(!/^https?:\/\//i.test(url)) url="https://"+url;
+ try{
+  if(new URL(url).protocol!=="https:" &&
+     new URL(url).protocol!=="http:") throw 0;
+  document.getElementById("webview").src=url;
+ }catch{notify("Неверный адрес");}
+}
+
+function toggleTheme(){
+ document.getElementById("screen").style.background=
+ document.getElementById("screen").style.background==="black"
+ ?"":"black";
+}
+
+function resetSystem(){
+ if(confirm("Сбросить установленные приложения и настройки?")){
+  localStorage.removeItem("wmInstalled");
+  localStorage.removeItem("wmNote");
+  location.reload();
+ }
+}
+
+function notify(message){
+ const t=document.getElementById("toast");
+ t.textContent=message;
+ t.style.display="block";
+ setTimeout(()=>t.style.display="none",2500);
+}
+
+function updateTime(){
+ const now=new Date();
+ document.getElementById("clock").textContent=
+ now.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+ document.getElementById("date").textContent=
+ now.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+ document.getElementById("bigClock").textContent=
+ now.toLocaleTimeString("ru-RU");
+ document.getElementById("bigDate").textContent=
+ now.toLocaleDateString("ru-RU");
+}
+
+render();
+updateTime();
+setInterval(updateTime,1000);
+</script>
+</body>
+</html>
